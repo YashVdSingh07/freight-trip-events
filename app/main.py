@@ -97,19 +97,96 @@ def create_app(db_path: str | None = None) -> FastAPI:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
-    @application.post("/trips", status_code=201)
+    @application.post(
+        "/trips",
+        status_code=201,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["origin", "destination"],
+                            "properties": {
+                                "origin": {"type": "string"},
+                                "destination": {"type": "string"},
+                                "planned_start": {"type": "string"},
+                                "planned_end": {"type": "string"},
+                            },
+                        },
+                        "example": {
+                            "origin": "Mumbai",
+                            "destination": "Bengaluru",
+                        },
+                    }
+                },
+            }
+        },
+    )
     async def create_trip(request: Request) -> JSONResponse:
         payload = await _parse_json_object(request)
         result = service.create_trip(payload)
         return JSONResponse(status_code=201, content=result)
 
-    @application.post("/trips/{trip_id}/agreement")
+    @application.post(
+        "/trips/{trip_id}/agreement",
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["delivery_date", "terms"],
+                            "properties": {
+                                "delivery_date": {"type": "string"},
+                                "terms": {"type": "string"},
+                            },
+                        },
+                        "example": {
+                            "delivery_date": "2026-12-30",
+                            "terms": "Net 30 freight terms",
+                        },
+                    }
+                },
+            }
+        },
+    )
     async def record_agreement(trip_id: int, request: Request) -> JSONResponse:
         payload = await _parse_json_object(request)
         result = service.record_agreement(trip_id, payload)
         return JSONResponse(status_code=200, content=result)
 
-    @application.post("/trips/{trip_id}/events", status_code=201)
+    @application.post(
+        "/trips/{trip_id}/events",
+        status_code=201,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["event_code", "occurred_at"],
+                            "properties": {
+                                "event_code": {"type": "string"},
+                                "occurred_at": {"type": "string"},
+                                "attributes": {"type": "object"},
+                                "occurrence_id": {"type": "string"},
+                                "request_id": {"type": "string"},
+                            },
+                        },
+                        "example": {
+                            "event_code": "demand_entry_recorded",
+                            "occurred_at": "2026-12-21T16:56:00+05:30",
+                            "request_id": "r-1001",
+                        },
+                    }
+                },
+            }
+        },
+    )
     async def record_event(
         trip_id: int,
         request: Request,
@@ -151,7 +228,28 @@ def create_app(db_path: str | None = None) -> FastAPI:
         result = service.list_catalogue()
         return JSONResponse(status_code=200, content=result)
 
-    @application.put("/catalogue/{code}")
+    @application.put(
+        "/catalogue/{code}",
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string"},
+                                "active": {"type": "boolean"},
+                            },
+                        },
+                        "example": {
+                            "name": "Demand Logged",
+                        },
+                    }
+                },
+            }
+        },
+    )
     async def update_catalogue(code: str, request: Request) -> JSONResponse:
         payload = await _parse_json_object(request)
         result = service.update_catalogue_item(code, payload)
