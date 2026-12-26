@@ -123,6 +123,8 @@ def _serialize_catalogue_row(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def _get_trip_or_404(conn: sqlite3.Connection, trip_id: int) -> sqlite3.Row:
+    if trip_id < 1 or trip_id > 9_223_372_036_854_775_807:
+        raise ApiError(404, f"Trip {trip_id} was not found. Check the trip ID and try again.")
     row = conn.execute(
         "SELECT id, origin, destination, planned_start, planned_end, status, created_at, closed_at FROM trips WHERE id = ?;",
         (trip_id,),
