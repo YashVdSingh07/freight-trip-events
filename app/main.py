@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import DEFAULT_DB_PATH, Database
 from app.service import ApiError, FreightEventService
+
+DEMO_PAGE_PATH = Path(__file__).parent / "static" / "index.html"
 
 
 def _reject_json_constant(constant: str) -> Any:
@@ -92,6 +95,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
             status_code=500,
             content={"error": "Something went wrong on the server. Please try again."},
         )
+
+    @application.get("/", include_in_schema=False)
+    async def demo_ui() -> FileResponse:
+        return FileResponse(DEMO_PAGE_PATH, media_type="text/html; charset=utf-8")
 
     @application.get("/health")
     async def health() -> dict[str, str]:

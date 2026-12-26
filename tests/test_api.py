@@ -117,6 +117,12 @@ class TestTripsAndLifecycle(FreightTripEventsTestBase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json(), {"status": "ok"})
 
+    def test_demo_ui_served_at_root(self) -> None:
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/html", resp.headers["content-type"])
+        self.assertIn("Freight Trip Events", resp.text)
+
     def test_create_trip_with_optional_dates(self) -> None:
         trip_id = self.create_trip(
             origin="Pune",

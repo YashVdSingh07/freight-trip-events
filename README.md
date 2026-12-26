@@ -19,7 +19,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API runs at `http://127.0.0.1:8000` (interactive OpenAPI docs at `http://127.0.0.1:8000/docs`).
+The API runs at `http://127.0.0.1:8000` with:
+- **Simple visual demo UI:** `http://127.0.0.1:8000/` (click through creating a trip, recording agreement & events, testing rule violations, downloading CSV, and closing the trip)
+- **Interactive OpenAPI / Swagger docs:** `http://127.0.0.1:8000/docs`
 
 On startup, the service automatically creates `freight_events.db` (configurable via the `FREIGHT_DB_PATH` environment variable) and seeds the 7 fixed-order catalogue events.
 

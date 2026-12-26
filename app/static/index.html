@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freight Trip Events — Interactive Demo</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #617083;
+      --border: #dfe5ee;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 2px 0 0; color: #cbd5e1; font-size: 13px; }
+    header a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+    main {
+      max-width: 1080px;
+      margin: 22px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .hint {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 4px;
+      flex: 1;
+      min-width: 110px;
+    }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    button.secondary:hover { background: #cbd5e1; }
+    button.danger {
+      background: #dc2626;
+      color: #fff;
+    }
+    button.danger:hover { background: #b91c1c; }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    .banner {
+      display: none;
+      margin: 14px auto 0;
+      max-width: 1080px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .banner.show { display: block; }
+    .banner.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
+    .banner.err { background: var(--err-bg); color: var(--err); border: 1px solid #fca5a5; }
+    .trip-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
+      margin-left: 6px;
+    }
+    .trip-badge.closed {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .step-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+    }
+    .step.done {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+    .step.next {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .step-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .step-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+    .tag.done { background: var(--ok-bg); color: var(--ok); }
+    .tag.next { background: #dbeafe; color: #1d4ed8; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 12px; }
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .extra-fields {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Freight Trip Events — Visual Demo</h1>
+      <p>Click through all 7 truck checkpoints and watch the rules work live.</p>
+    </div>
+    <a href="/docs">Open Swagger API Docs (/docs)</a>
+  </header>
+
+  <div id="banner" class="banner" role="alert"></div>
+
+  <main>
+    <div>
+      <section class="card">
+        <h2>1. Start a trip (or load an existing one)</h2>
+        <p class="hint">Creates a new freight trip between two cities.</p>
+        <div class="row">
+          <label>Origin
+            <input id="origin" value="Mumbai" />
+          </label>
+          <label>Destination
+            <input id="destination" value="Bengaluru" />
+          </label>
+          <button onclick="createTrip()">Create Trip</button>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <label>Active Trip ID
+            <input id="tripIdInput" type="number" min="1" placeholder="e.g. 1" />
+          </label>
+          <button class="secondary" onclick="loadExistingTrip()">Load Trip</button>
+        </div>
+        <div id="tripStatus" style="margin-top: 10px; font-size: 14px;">
+          No trip selected yet. Click <strong>Create Trip</strong> to begin.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Record trip agreement</h2>
+        <p class="hint">Required <strong>before</strong> step 4 (<em>Capacity Lock Confirmed</em>).</p>
+        <div class="row">
+          <label>Delivery Date
+            <input id="deliveryDate" type="date" value="2026-12-30" />
+          </label>
+          <label>Terms
+            <input id="terms" value="Net 30 freight terms" />
+          </label>
+          <button onclick="saveAgreement()">Save Agreement</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Extra details for steps 5, 6 &amp; 7</h2>
+        <p class="hint">Change these values anytime to test validation or uniqueness.</p>
+        <div class="row">
+          <label>Vehicle No (step 5)
+            <input id="vehicleNo" value="MH-12-AB-1234" />
+          </label>
+          <label>Gate Register No (step 6, unique!)
+            <input id="gateNo" value="GR-1001" />
+          </label>
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <label>Load Quantity (step 7, &gt; 0)
+            <input id="quantity" type="number" step="0.5" value="12.5" />
+          </label>
+          <label>Occurrence ID (step 7, new per load)
+            <input id="occurrenceId" value="load-1" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. Catalogue settings</h2>
+        <p class="hint">Rename a step, or try turning one off (it will be blocked with a 409 error).</p>
+        <div class="row">
+          <label>Step to edit
+            <select id="catSelect"></select>
+          </label>
+          <label>New Name
+            <input id="catNewName" placeholder="e.g. Demand Logged" />
+          </label>
+        </div>
+        <div class="actions-bar">
+          <button onclick="renameCatalogue()">Rename Step</button>
+          <button class="danger" onclick="tryDeactivateCatalogue()">Try Deactivating (Test Rule 7)</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>The 7 Checkpoints (must happen in order)</h2>
+        <p class="hint">
+          Click any step out of order to see the exact plain-English error message, or follow the blue <strong>NEXT</strong> highlight.
+        </p>
+        <ul id="stepList" class="step-list"></ul>
+        <div class="actions-bar">
+          <button onclick="closeTrip()">Close Trip</button>
+          <button class="secondary" onclick="downloadCsv()">Download CSV (IST)</button>
+          <button class="secondary" onclick="retryLastRequest()">Retry Last Step (Test Rule 6)</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Recorded Timeline</h2>
+        <p class="hint">Stored in UTC internally. CSV shows the same times in India time (IST).</p>
+        <div id="timelineWrap" class="empty">No events recorded yet.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let currentTripId = null;
+    let tripClosed = false;
+    let catalogue = [];
+    let events = [];
+    let nextCode = null;
+    let lastEventPayload = null;
+    let eventCounter = 0;
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showBanner(msg, type) {
+      const el = document.getElementById("banner");
+      el.textContent = msg;
+      el.className = "banner show " + type;
+    }
+
+    function nowIsoOffset() {
+      const d = new Date(Date.now() - 1000);
+      return d.toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      });
+      const contentType = res.headers.get("content-type") || "";
+      const body = contentType.includes("application/json") ? await res.json() : await res.text();
+      return { ok: res.ok, status: res.status, body };
+    }
+
+    function renderTripStatus() {
+      const el = document.getElementById("tripStatus");
+      if (!currentTripId) {
+        el.innerHTML = 'No trip selected yet. Click <strong>Create Trip</strong> to begin.';
+        return;
+      }
+      const badge = tripClosed
+        ? '<span class="trip-badge closed">CLOSED</span>'
+        : '<span class="trip-badge">OPEN</span>';
+      el.innerHTML = `Working on <strong>Trip #${currentTripId}</strong> ${badge}`;
+      document.getElementById("tripIdInput").value = currentTripId;
+    }
+
+    function renderCatalogueDropdown() {
+      const select = document.getElementById("catSelect");
+      const prev = select.value;
+      select.innerHTML = catalogue
+        .map((c) => `<option value="${escapeHtml(c.code)}">${c.order}. ${escapeHtml(c.name)}</option>`)
+        .join("");
+      if (prev && catalogue.some((c) => c.code === prev)) select.value = prev;
+    }
+
+    function renderSteps() {
+      const recordedCounts = {};
+      for (const ev of events) {
+        recordedCounts[ev.event_code] = (recordedCounts[ev.event_code] || 0) + 1;
+      }
+
+      const ul = document.getElementById("stepList");
+      ul.innerHTML = catalogue
+        .map((c) => {
+          const count = recordedCounts[c.code] || 0;
+          const isDone = count > 0;
+          const isNext = currentTripId && !tripClosed && nextCode === c.code;
+          const cls = isDone ? "step done" : isNext ? "step next" : "step";
+          const tags = [];
+          if (isDone) tags.push(`<span class="tag done">DONE${c.repeatable ? " ×" + count : ""}</span>`);
+          if (isNext) tags.push('<span class="tag next">NEXT</span>');
+
+          let note = "";
+          if (c.requires_agreement) note = "Needs trip agreement first";
+          else if (c.required_attribute === "vehicle_no") note = "Needs vehicle number";
+          else if (c.required_attribute === "gate_register_no") note = "Needs unique gate register number";
+          else if (c.required_attribute === "quantity") note = "Needs quantity > 0 and new occurrence ID (repeatable)";
+          else note = "Once per trip";
+
+          const btnLabel = c.repeatable && isDone ? "Record Again" : "Record";
+          return `
+            <li class="${cls}">
+              <div>
+                <div class="step-title">${c.order}. ${escapeHtml(c.name)} ${tags.join("")}</div>
+                <div class="step-sub">${note}</div>
+              </div>
+              <button class="small ${isNext ? "" : "secondary"}" onclick="recordStep('${escapeHtml(c.code)}')">${btnLabel}</button>
+            </li>
+          `;
+        })
+        .join("");
+    }
+
+    function renderTimeline() {
+      const wrap = document.getElementById("timelineWrap");
+      if (!events.length) {
+        wrap.className = "empty";
+        wrap.textContent = "No events recorded yet.";
+        return;
+      }
+      wrap.className = "";
+      const rows = events
+        .map((ev, i) => {
+          const details = [];
+          if (ev.attributes && Object.keys(ev.attributes).length) {
+            details.push(Object.entries(ev.attributes).map(([k, v]) => `${k}: ${v}`).join(", "));
+          }
+          if (ev.occurrence_id) details.push(`occ: ${ev.occurrence_id}`);
+          return `
+            <tr>
+              <td>${i + 1}</td>
+              <td><strong>${escapeHtml(ev.name)}</strong><br><span class="step-sub">${escapeHtml(details.join(" | "))}</span></td>
+              <td>${escapeHtml(ev.occurred_at)}</td>
+              <td>${escapeHtml(ev.recorded_at)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+      wrap.innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Event</th><th>Occurred At (UTC)</th><th>Recorded At (UTC)</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function refreshCatalogue() {
+      const res = await api("/catalogue");
+      if (res.ok) {
+        catalogue = res.body;
+        renderCatalogueDropdown();
+        renderSteps();
+      }
+    }
+
+    async function refreshTrip() {
+      if (!currentTripId) return false;
+      const evRes = await api(`/trips/${currentTripId}/events`);
+      if (!evRes.ok) {
+        showBanner(`${evRes.status}: ${evRes.body.error || "Could not load trip."}`, "err");
+        return false;
+      }
+      events = evRes.body;
+      const nextRes = await api(`/trips/${currentTripId}/next-event`);
+      nextCode = nextRes.ok && nextRes.body.next ? nextRes.body.next.code : null;
+      renderTripStatus();
+      renderSteps();
+      renderTimeline();
+      return true;
+    }
+
+    async function createTrip() {
+      const origin = document.getElementById("origin").value;
+      const destination = document.getElementById("destination").value;
+      const res = await api("/trips", {
+        method: "POST",
+        body: JSON.stringify({ origin, destination }),
+      });
+      if (!res.ok) {
+        showBanner(`${res.status}: ${res.body.error}`, "err");
+        return;
+      }
+      currentTripId = res.body.trip_id;
+      tripClosed = false;
+      events = [];
+      lastEventPayload = null;
+      document.getElementById("gateNo").value = `GR-${currentTripId}001`;
+      showBanner(`Created Trip #${currentTripId} (${origin} → ${destination}). Follow the blue NEXT button!`, "ok");
+      await refreshTrip();
+    }
+
+    async function loadExistingTrip() {
+      const id = Number(document.getElementById("tripIdInput").value);
+      if (!id || id < 1) {
+        showBanner("Enter a valid Trip ID first.", "err");
+        return;
+      }
+      const prevId = currentTripId;
+      currentTripId = id;
+      const ok = await refreshTrip();
+      if (ok) {
+        tripClosed = false;
+        showBanner(`Loaded Trip #${currentTripId}.`, "ok");
+      } else {
+        currentTripId = prevId;
+        renderTripStatus();
+      }
+    }
+
+    async function saveAgreement() {
+      if (!currentTripId) {
+        showBanner("Create or load a trip first.", "err");
+        return;
+      }
+      const delivery_date = document.getElementById("deliveryDate").value;
+      const terms = document.getElementById("terms").value;
+      const res = await api(`/trips/${currentTripId}/agreement`, {
+        method: "POST",
+        body: JSON.stringify({ delivery_date, terms }),
+      });
+      if (!res.ok) {
+        showBanner(`${res.status}: ${res.body.error}`, "err");
+        return;
+      }
+      showBanner(`Agreement saved for Trip #${currentTripId} (delivery ${res.body.delivery_date}).`, "ok");
+    }
+
+    async function recordStep(code) {
+      if (!currentTripId) {
+        showBanner("Create a trip first (Step 1 on the left).", "err");
+        return;
+      }
+      eventCounter += 1;
+      const payload = {
+        event_code: code,
+        occurred_at: nowIsoOffset(),
+        request_id: `ui-${currentTripId}-${Date.now()}-${eventCounter}`,
+      };
+      if (code === "vehicle_assigned") {
+        payload.attributes = { vehicle_no: document.getElementById("vehicleNo").value };
+      } else if (code === "gate_entry_recorded") {
+        payload.attributes = { gate_register_no: document.getElementById("gateNo").value };
+      } else if (code === "loading_completed") {
+        const q = Number(document.getElementById("quantity").value);
+        payload.attributes = { quantity: q };
+        payload.occurrence_id = document.getElementById("occurrenceId").value;
+      }
+
+      lastEventPayload = { tripId: currentTripId, payload };
+      const res = await api(`/trips/${currentTripId}/events`, {
+        method: "POST",
+        headers: { "X-Recorded-By": "Demo UI" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showBanner(`Blocked (${res.status}): ${res.body.error}`, "err");
+        return;
+      }
+      if (code === "loading_completed") {
+        const currentOcc = document.getElementById("occurrenceId").value;
+        const m = currentOcc.match(/^(.*?)(\d+)$/);
+        document.getElementById("occurrenceId").value = m
+          ? m[1] + (Number(m[2]) + 1)
+          : currentOcc + "-2";
+      }
+      showBanner(`Recorded event #${res.body.event_id} at ${res.body.recorded_at} (UTC).`, "ok");
+      await refreshTrip();
+    }
+
+    async function retryLastRequest() {
+      if (!lastEventPayload) {
+        showBanner("Record at least one event first to test retry protection.", "err");
+        return;
+      }
+      const res = await api(`/trips/${lastEventPayload.tripId}/events`, {
+        method: "POST",
+        headers: { "X-Recorded-By": "Demo UI" },
+        body: JSON.stringify(lastEventPayload.payload),
+      });
+      if (!res.ok) {
+        showBanner(`${res.status}: ${res.body.error}`, "err");
+        return;
+      }
+      showBanner(
+        `Retry returned the SAME event #${res.body.event_id} (${res.body.recorded_at}) — no duplicate created!`,
+        "ok"
+      );
+      await refreshTrip();
+    }
+
+    async function closeTrip() {
+      if (!currentTripId) {
+        showBanner("Create or load a trip first.", "err");
+        return;
+      }
+      const res = await api(`/trips/${currentTripId}/close`, { method: "POST" });
+      if (!res.ok) {
+        showBanner(`Cannot close (${res.status}): ${res.body.error}`, "err");
+        return;
+      }
+      tripClosed = true;
+      showBanner(`Trip #${currentTripId} is now closed and locked!`, "ok");
+      await refreshTrip();
+    }
+
+    function downloadCsv() {
+      if (!currentTripId) {
+        showBanner("Create or load a trip first.", "err");
+        return;
+      }
+      window.location.href = `/trips/${currentTripId}/timeline.csv`;
+    }
+
+    async function renameCatalogue() {
+      const code = document.getElementById("catSelect").value;
+      const name = document.getElementById("catNewName").value;
+      const res = await api(`/catalogue/${code}`, {
+        method: "PUT",
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) {
+        showBanner(`${res.status}: ${res.body.error}`, "err");
+        return;
+      }
+      showBanner(`Renamed "${code}" to "${res.body.name}".`, "ok");
+      document.getElementById("catNewName").value = "";
+      await refreshCatalogue();
+      if (currentTripId) await refreshTrip();
+    }
+
+    async function tryDeactivateCatalogue() {
+      const code = document.getElementById("catSelect").value;
+      const res = await api(`/catalogue/${code}`, {
+        method: "PUT",
+        body: JSON.stringify({ active: false }),
+      });
+      if (!res.ok) {
+        showBanner(`Blocked (${res.status}): ${res.body.error}`, "err");
+        return;
+      }
+      showBanner(`Deactivated "${code}".`, "ok");
+      await refreshCatalogue();
+    }
+
+    refreshCatalogue();
+  </script>
+</body>
+</html>
