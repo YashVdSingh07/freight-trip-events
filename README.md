@@ -7,16 +7,20 @@ A small JSON HTTP service built with **FastAPI** and **SQLite** that records fre
 **Prerequisites:** Python 3.10+
 
 ```bash
-# 1. (Optional) create and activate a virtual environment
+# 1. Clone the repository and enter the folder
+git clone <your-repo-url>
+cd freight-trip-events
+
+# 2. (Optional) create and activate a virtual environment
 python -m venv .venv
 # Windows (PowerShell): .venv\Scripts\Activate.ps1
 # macOS / Linux:        source .venv/bin/activate
 
-# 2. Install dependencies
+# 3. Install dependencies
 pip install -r requirements.txt
 
-# 3. Start the server
-uvicorn app.main:app --reload
+# 4. Start the server
+python -m uvicorn app.main:app --reload
 ```
 
 The API runs at `http://127.0.0.1:8000` with:
