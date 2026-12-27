@@ -377,15 +377,24 @@
         .replace(/"/g, "&quot;");
     }
 
+    let bannerTimer = null;
+
     function showBanner(msg, type) {
       const el = document.getElementById("banner");
       document.getElementById("bannerText").textContent = msg;
       el.className = "banner " + type;
       void el.offsetWidth; // restart pop animation on repeated clicks
       el.classList.add("show");
+      if (bannerTimer) clearTimeout(bannerTimer);
+      const delayMs = type === "err" ? 6000 : 4000;
+      bannerTimer = setTimeout(hideBanner, delayMs);
     }
 
     function hideBanner() {
+      if (bannerTimer) {
+        clearTimeout(bannerTimer);
+        bannerTimer = null;
+      }
       document.getElementById("banner").classList.remove("show");
     }
 
