@@ -38,6 +38,9 @@
 12. **Catalogue renames.**
     Renaming a catalogue event via `PUT /catalogue/{code}` updates the single source of truth in the `catalogue` table, so `GET /catalogue`, `GET /trips/{id}/next-event`, error messages, and `GET /trips/{id}/timeline.csv` all reflect the new name immediately.
 
+13. **Helper routes alongside the required API.**
+    In addition to the exact endpoints specified in the brief, the app includes `GET /health` (liveness check), `GET /` (a minimal single-page HTML demo UI, hidden from `/docs`), and `GET /trips/{id}` (hidden from `/docs`) so the demo UI can display a trip's true `open`/`closed` status when reloading an existing trip. None of these alter the required paths or field names.
+
 ## Questions for the product owner
 
 1. **Agreement revisions after capacity lock:** Once `capacity_lock_confirmed` is recorded, can operations amend the delivery date or terms (with a revision history / audit trail), or must the trip be cancelled and recreated?
@@ -51,7 +54,7 @@
 
 1. **PostgreSQL + Alembic migrations:** Move from SQLite to Postgres for horizontal scaling and proper versioned schema migrations, keeping the same unique partial indexes and transactional guarantees.
 2. **Authentication, RBAC, and audit log:** Identify callers via JWT/API keys to populate `Recorded By` authoritatively, restrict `PUT /catalogue/{code}` to admins, and log every rejected/accepted state change (including agreement revisions and catalogue edits).
-3. **Pagination, filtering, and trip summary endpoint:** Add `GET /trips` with status/date/origin/destination filters and cursor pagination, plus `GET /trips/{id}` returning trip metadata, agreement, and summary counts.
+3. **Pagination, filtering, and richer trip summary endpoint:** Add `GET /trips` with status/date/origin/destination filters and cursor pagination, and expand `GET /trips/{id}` to also include the agreement and event summary counts.
 4. **Structured observability & webhooks:** Add request correlation IDs, structured JSON logs, Prometheus metrics, and outbox-backed webhooks so downstream billing/ERP systems react when a trip closes.
 5. **CI pipeline:** Run unit tests, linting (`ruff`), and type checking (`mypy`) automatically on every pull request.
 
@@ -63,3 +66,4 @@
 - **Examples of weak/incomplete defaults caught and fixed during development:**
   1. *Default FastAPI validation and numeric edge cases:* FastAPI's standard Pydantic validation returns `422` with a `{"detail": [...]}` envelope instead of Rule 10's `400 {"error": "..."}`, and Python's `json.loads` accepts `NaN`/`Infinity` while `isinstance(True, int)` is `True`. Caught by checking the error contract explicitly and fixed with custom exception handlers, a `parse_constant` JSON hook, an explicit `isinstance(value, bool)` guard, and dedicated tests in `tests/test_api.py`.
   2. *Edge cases on `request_id` retries, oversized `trip_id`, and rule ordering:* Checking trip-closed status or attribute validation before `request_id` and sequence order would break valid retries after trip close and return `400` instead of `409` on out-of-order calls lacking later attributes. Additionally, passing a `trip_id` larger than SQLite's signed 64-bit integer limit causes an unhandled `OverflowError` (`500`). Reordered the checks in `app/service.py`, added the 64-bit `trip_id` bounds check, and added explicit regression and multi-threaded concurrency tests to confirm.
+  3. *Demo UI usability gaps caught during manual testing:* The initial raw-`Request` routes hid JSON input boxes in Swagger `/docs`, the feedback banner scrolled out of view on lower cards, and reloading a closed trip showed `OPEN` because the UI did not fetch the trip's real database status. Fixed by adding OpenAPI `requestBody` examples, a floating banner + inline feedback, and a `GET /trips/{id}` status helper backed by an automated assertion.

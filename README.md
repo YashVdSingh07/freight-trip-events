@@ -88,9 +88,9 @@ python -m unittest discover -s tests -v
 
 ### What the tests cover
 
-27 tests across 6 test classes verify:
+28 tests across 7 test classes verify:
 
-- **Trips & lifecycle:** creating trips with optional planned times, full 1–7 lifecycle including multiple `loading_completed` records, `next-event` progression to `null`, health check, and persistence across app restarts.
+- **Trips & lifecycle:** creating trips with optional planned times, full 1–7 lifecycle including multiple `loading_completed` records, `next-event` progression to `null`, `GET /` demo UI HTML check, health check, `GET /trips/{id}` closed status check, and persistence across app restarts.
 - **Order & uniqueness (Rules 1–2):** rejecting skipped events with the exact plain-English message (`"Demand Entry Recorded has to be recorded first."`), enforcing order checks before attribute checks, blocking duplicate events 1–6, requiring a new `occurrence_id` for each `loading_completed`.
 - **Timestamps (Rule 3):** requiring valid timezone-aware ISO-8601 `occurred_at`, rejecting timestamps more than 2 minutes in the future while accepting clock skew within 2 minutes, rejecting timestamps earlier than the previous event while allowing equal times.
 - **Attributes & agreement (Rules 4–5):** requiring non-empty `vehicle_no`, globally unique case-insensitive `gate_register_no`, strictly positive finite numeric `quantity` (rejecting `0`, negatives, strings, booleans, `null`, and `NaN`), requiring an agreement before `capacity_lock_confirmed`, allowing agreement updates prior to lock and refusing changes afterward.
@@ -105,7 +105,9 @@ app/
   db.py          # SQLite schema, indexes, WAL config, catalogue seeding
   time_utils.py  # UTC/IST parsing, exact epoch-microsecond comparison, formatting
   service.py     # All business rules inside BEGIN IMMEDIATE transactions
-  main.py        # FastAPI routes and plain-English JSON error handlers
+  main.py        # FastAPI routes, OpenAPI examples, plain-English error handlers
+  static/
+    index.html   # Single-page visual demo UI served at /
 tests/
-  test_api.py    # 27 end-to-end, edge-case, and concurrency tests
+  test_api.py    # 28 end-to-end, edge-case, and concurrency tests
 ```
