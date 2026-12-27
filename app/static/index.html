@@ -123,16 +123,37 @@
     button.small { padding: 5px 10px; font-size: 12px; }
     .banner {
       display: none;
-      margin: 14px auto 0;
-      max-width: 1080px;
-      padding: 12px 16px;
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      width: min(760px, calc(100% - 32px));
+      padding: 13px 40px 13px 16px;
       border-radius: 8px;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
     }
-    .banner.show { display: block; }
+    .banner.show { display: block; animation: bannerPop 0.18s ease-out; }
     .banner.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #86efac; }
     .banner.err { background: var(--err-bg); color: var(--err); border: 1px solid #fca5a5; }
+    .banner-close {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      background: transparent;
+      color: inherit;
+      padding: 2px 6px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .banner-close:hover { background: rgba(0, 0, 0, 0.08); }
+    @keyframes bannerPop {
+      from { opacity: 0; transform: translate(-50%, -8px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
     .trip-badge {
       display: inline-block;
       padding: 3px 10px;
@@ -231,7 +252,10 @@
     <a href="/docs">Open Swagger API Docs (/docs)</a>
   </header>
 
-  <div id="banner" class="banner" role="alert"></div>
+  <div id="banner" class="banner" role="alert">
+    <span id="bannerText"></span>
+    <button class="banner-close" onclick="hideBanner()" aria-label="Close message">&times;</button>
+  </div>
 
   <main>
     <div>
@@ -297,10 +321,12 @@
         <h2>4. Catalogue settings</h2>
         <p class="hint">Rename a step, or try turning one off (it will be blocked with a 409 error).</p>
         <div class="row">
-          <label>Step to edit
+          <label style="flex: 1 1 100%;">Step to edit
             <select id="catSelect"></select>
           </label>
-          <label>New Name
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <label style="flex: 1 1 100%;">New Name
             <input id="catNewName" placeholder="e.g. Demand Logged" />
           </label>
         </div>
@@ -308,6 +334,7 @@
           <button onclick="renameCatalogue()">Rename Step</button>
           <button class="danger" onclick="tryDeactivateCatalogue()">Try Deactivating (Test Rule 7)</button>
         </div>
+        <div id="catResult" style="margin-top: 10px; font-size: 13px; display: none;"></div>
       </section>
     </div>
 
@@ -352,8 +379,32 @@
 
     function showBanner(msg, type) {
       const el = document.getElementById("banner");
-      el.textContent = msg;
-      el.className = "banner show " + type;
+      document.getElementById("bannerText").textContent = msg;
+      el.className = "banner " + type;
+      void el.offsetWidth; // restart pop animation on repeated clicks
+      el.classList.add("show");
+    }
+
+    function hideBanner() {
+      document.getElementById("banner").classList.remove("show");
+    }
+
+    function showCatalogueNote(msg, type) {
+      const note = document.getElementById("catResult");
+      note.style.display = "block";
+      note.style.padding = "8px 10px";
+      note.style.borderRadius = "6px";
+      note.style.fontWeight = "600";
+      if (type === "err") {
+        note.style.background = "var(--err-bg)";
+        note.style.color = "var(--err)";
+        note.style.border = "1px solid #fca5a5";
+      } else {
+        note.style.background = "var(--ok-bg)";
+        note.style.color = "var(--ok)";
+        note.style.border = "1px solid #86efac";
+      }
+      note.textContent = msg;
     }
 
     function nowIsoOffset() {
@@ -639,10 +690,14 @@
         body: JSON.stringify({ name }),
       });
       if (!res.ok) {
-        showBanner(`${res.status}: ${res.body.error}`, "err");
+        const msg = `${res.status}: ${res.body.error}`;
+        showBanner(msg, "err");
+        showCatalogueNote(msg, "err");
         return;
       }
-      showBanner(`Renamed "${code}" to "${res.body.name}".`, "ok");
+      const msg = `Renamed "${code}" to "${res.body.name}".`;
+      showBanner(msg, "ok");
+      showCatalogueNote(msg, "ok");
       document.getElementById("catNewName").value = "";
       await refreshCatalogue();
       if (currentTripId) await refreshTrip();
@@ -655,10 +710,14 @@
         body: JSON.stringify({ active: false }),
       });
       if (!res.ok) {
-        showBanner(`Blocked (${res.status}): ${res.body.error}`, "err");
+        const msg = `Blocked (${res.status}): ${res.body.error}`;
+        showBanner(msg, "err");
+        showCatalogueNote(msg, "err");
         return;
       }
-      showBanner(`Deactivated "${code}".`, "ok");
+      const msg = `Deactivated "${code}".`;
+      showBanner(msg, "ok");
+      showCatalogueNote(msg, "ok");
       await refreshCatalogue();
     }
 
