@@ -218,6 +218,11 @@ class TestTripsAndLifecycle(FreightTripEventsTestBase):
         self.assertEqual(close_resp.status_code, 200, close_resp.text)
         self.assertEqual(close_resp.json()["status"], "closed")
 
+        trip_status = self.client.get(f"/trips/{trip_id}")
+        self.assertEqual(trip_status.status_code, 200)
+        self.assertEqual(trip_status.json()["status"], "closed")
+        self.assertIsNotNone(trip_status.json()["closed_at"])
+
         nxt = self.client.get(f"/trips/{trip_id}/next-event")
         self.assertEqual(nxt.json(), {"next": None})
 

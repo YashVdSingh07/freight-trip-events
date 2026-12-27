@@ -136,6 +136,11 @@ def create_app(db_path: str | None = None) -> FastAPI:
         result = service.create_trip(payload)
         return JSONResponse(status_code=201, content=result)
 
+    @application.get("/trips/{trip_id}", include_in_schema=False)
+    async def get_trip(trip_id: int) -> JSONResponse:
+        result = service.get_trip(trip_id)
+        return JSONResponse(status_code=200, content=result)
+
     @application.post(
         "/trips/{trip_id}/agreement",
         openapi_extra={

@@ -166,6 +166,20 @@ class FreightEventService:
 
         return {"trip_id": trip_id, "status": "open"}
 
+    def get_trip(self, trip_id: int) -> dict[str, Any]:
+        with self.db.read() as conn:
+            row = _get_trip_or_404(conn, trip_id)
+        return {
+            "trip_id": int(row["id"]),
+            "origin": row["origin"],
+            "destination": row["destination"],
+            "planned_start": row["planned_start"],
+            "planned_end": row["planned_end"],
+            "status": row["status"],
+            "created_at": row["created_at"],
+            "closed_at": row["closed_at"],
+        }
+
     def record_agreement(self, trip_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         try:
             delivery_date = parse_iso_date(payload.get("delivery_date"), field_name="delivery_date")

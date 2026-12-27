@@ -526,9 +526,16 @@
 
     async function refreshTrip() {
       if (!currentTripId) return false;
+      const tripRes = await api(`/trips/${currentTripId}`);
+      if (!tripRes.ok) {
+        showBanner(`${tripRes.status}: ${tripRes.body.error || "Could not load trip."}`, "err");
+        return false;
+      }
+      tripClosed = tripRes.body.status === "closed";
+
       const evRes = await api(`/trips/${currentTripId}/events`);
       if (!evRes.ok) {
-        showBanner(`${evRes.status}: ${evRes.body.error || "Could not load trip."}`, "err");
+        showBanner(`${evRes.status}: ${evRes.body.error || "Could not load trip events."}`, "err");
         return false;
       }
       events = evRes.body;
@@ -570,8 +577,8 @@
       currentTripId = id;
       const ok = await refreshTrip();
       if (ok) {
-        tripClosed = false;
-        showBanner(`Loaded Trip #${currentTripId}.`, "ok");
+        const statusLabel = tripClosed ? "CLOSED" : "OPEN";
+        showBanner(`Loaded Trip #${currentTripId} (${statusLabel}).`, "ok");
       } else {
         currentTripId = prevId;
         renderTripStatus();
